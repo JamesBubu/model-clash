@@ -8,6 +8,24 @@ const D=[
 ['GLM','金線機關師','▦','#f7db6e','GLM 5.2',[78.63,79.65,73.33,89.78,73.74,76.24,62.29],2,'AutoGLM 機關陣','短暫架起防壁，近身命中傷害大。','機關方塊','原創；AutoGLM 概念致敬',3.85,179,26,'wall'],
 ['Qwen','紫紋譯者','◇','#c3a0ff','Qwen 3.7 Max',[83.34,74.22,51.67,85.25,71.79,79.74,74.04],6,'通義轉譯','韻律陣能從中遠距離命中。','紫紋紙鳶','通義意象，原創搭檔',4.85,245,21,'beam']
 ];
+const cameos=[
+ ['綠光編輯官','先別重寫！只改這一段。','⌘','編輯器局部修改梗'],
+ ['安全審稿官','AI 有風險。好，先做安全檢查。','☷','AI 安全討論梗'],
+ ['雙窗觀測員','一邊看圖，一邊看表。等等，我還有第三個分頁。','✦','多視窗工作梗'],
+ ['即時查證員','很好笑。先貼來源。','↗','即時搜尋與查證梗'],
+ ['深潮領航員','先往下想一層。還有一層。','≋','深度推理梗'],
+ ['流程總管','第一步，打開程式。第二步，別按錯。','▦','操作介面代理梗'],
+ ['百語傳譯員','請用繁體中文。招式名也要。','◇','多語與指令梗']
+];
+let sceneClock=0, sceneSerial=0;
+function reduced(){return $('quiet').checked || (typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
+function visual(el, id, kind, side=0){const d=D[id], [name,line,sigil,theme]=cameos[id];const serial=++sceneSerial; el.dataset.scene=String(serial);
+ el.hidden=false;el.innerHTML='';let plate=document.createElement('div');plate.className='comic '+kind+(side?' rival':'')+(reduced()?' simple':'');plate.style.setProperty('--inktone',d[3]);
+ const text=kind==='coach'?'<small>虛構教練登場 · '+theme+'</small><strong>'+name+'</strong><b>「'+line+'」</b><span>'+d[7]+'</span>':'<small>搭檔助攻 · 原創演出</small><strong>'+d[9]+'</strong><b>「輪到我支援！」</b>';
+ const icon=kind==='coach'?sigil:badges[id];plate.innerHTML='<div class="cameo-figure figure-'+id+'" aria-hidden="true"><span>'+icon+'</span></div><div class="speech">'+text+'</div>';el.append(plate);
+ if(typeof setTimeout==='function')setTimeout(()=>{if(el.dataset.scene===String(serial))el.hidden=true},kind==='coach'?1460:870);
+}
+function effects(id,i,kind){let el=$('cutscene');visual(el,id,kind,i);if(kind==='coach'&&!reduced())sceneClock=performance.now()+165}
 const badges=['◎','◈','✦','ϟ','◒','▦','◇'];
 const bonus=d=>Math.round((d[5][d[6]]-D.map(x=>x[5][d[6]]).sort((a,b)=>a-b)[3])*0.35);
 const axes=['推理','寫程式','代理寫程式','數學','資料分析','語言','指令遵循'];
@@ -19,16 +37,16 @@ $('start').disabled=chosen.length!==2;$('start').textContent=chosen.length===2?'
 $('roster').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;inspect=i;const j=chosen.indexOf(i);if(j>=0)chosen.splice(j,1);else if(chosen.length<2)chosen.push(i);select();document.querySelector('[data-i="'+i+'"]').focus({preventScroll:true})};
 const canvas=$('arena'), c=canvas.getContext('2d'), keys={};const rand=()=>Math.random();
 const f=(id,x)=>({id,x,hp:100,mp:25,cd:0,flash:0,g:false,pose:0});
-function start(){if(chosen.length!==2)return;const pool=D.map((_,i)=>i).filter(i=>!chosen.includes(i));let b=pool.splice(Math.floor(rand()*pool.length),1)[0];
-S={teams:[[f(chosen[0],230),f(chosen[1],230)],[f(b,730),f(pool[Math.floor(rand()*pool.length)],730)]],ix:[0,0],lock:[0,0],frames:4500,ai:0,muse:0,fx:[],msg:'FIGHT！',msgT:120,over:false};$('select').hidden=true;$('fight').hidden=false;hud();}
+function start(){if(chosen.length!==2)return;sceneClock=0;$('cutscene').hidden=true;$('preview-stage').hidden=true;const pool=D.map((_,i)=>i).filter(i=>!chosen.includes(i));let b=pool.splice(Math.floor(rand()*pool.length),1)[0];
+S={teams:[[f(chosen[0],230),f(chosen[1],230)],[f(b,730),f(pool[Math.floor(rand()*pool.length)],730)]],ix:[0,0],lock:[0,0],frames:4500,ai:0,muse:0,superN:[0,0],fx:[],msg:'FIGHT！',msgT:120,over:false};$('select').hidden=true;$('fight').hidden=false;hud();}
 function active(i){return S.teams[i][S.ix[i]]}
 function say(s){S.msg=s;S.msgT=100}
 function beep(kind){try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state!=='running')return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='triangle';o.frequency.setValueAtTime(kind==='super'?360:180,t);o.frequency.exponentialRampToValueAtTime(55,t+.11);g.gain.value=.045;g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g).connect(audio.destination);o.start();o.stop(t+.125)}catch{}}
 function swap(i,forced=false){const a=active(i), n=S.teams[i][1-S.ix[i]];if(n.hp<=0||(!forced&&(S.lock[i]>0||a.cd>12)))return false;S.ix[i]=1-S.ix[i];n.x=a.x;n.cd=12;S.lock[i]=300;say(D[n.id][0]+' 接力');return true}
-function assist(i){const a=active(i),b=active(1-i);if(a.mp<25||a.cd>0)return;a.mp-=25;a.cd=24;const near=Math.abs(a.x-b.x)<235;if(near){b.hp=Math.max(0,b.hp-(b.g?3:8));b.flash=10;}else a.hp=Math.min(100,a.hp+6);S.fx.push({x:near?b.x:a.x,col:D[a.id][3],life:36,label:D[a.id][9],buddy:badges[a.id]});say(D[a.id][9]+(near?' · 助攻':' · 支援回復'));}
+function assist(i){const a=active(i),b=active(1-i);if(a.mp<25||a.cd>0)return;a.mp-=25;a.cd=24;const near=Math.abs(a.x-b.x)<235;if(near){b.hp=Math.max(0,b.hp-(b.g?3:8));b.flash=10;}else a.hp=Math.min(100,a.hp+6);S.fx.push({x:near?b.x:a.x,col:D[a.id][3],life:36,label:D[a.id][9],buddy:badges[a.id]});say(D[a.id][9]+(near?' · 助攻':' · 支援回復'));if($('cutscene').hidden)effects(a.id,i,'buddy');}
 function muse(i){if(S.muse<=0)return;const a=active(i);a.mp=Math.min(100,a.mp+22);S.muse=0;S.fx.push({x:a.x,col:'#ffaefa',life:38,label:'Muse'});say('Muse · 客席能量支援')}
 function strike(i,type){if(!S||S.over)return;const a=active(i),b=active(1-i),d=D[a.id];if(type==='tag')return swap(i);if(type==='assist')return assist(i);if(type==='muse')return muse(i);if(a.cd>0||a.g)return;
-const superMove=type==='super';if(superMove&&a.mp<50){if(i===0)say('必殺需要 50 能量');return;}const heavy=type==='heavy';let range=superMove?d[12]:heavy?126:95;let dmg=superMove?d[13]+Math.max(-2,Math.min(2,bonus(d))):heavy?13:8;const dir=Math.sign(b.x-a.x)||1;if(superMove){a.mp-=50;if(d[14]==='rush')a.x+=dir*Math.min(61,Math.max(0,Math.abs(b.x-a.x)-77));if(d[14]==='wall'){a.g=true;a.shield=24;}say(d[7]);}
+const superMove=type==='super';if(superMove&&a.mp<50){if(i===0)say('必殺需要 50 能量');return;}const heavy=type==='heavy';let range=superMove?d[12]:heavy?126:95;let dmg=superMove?d[13]+Math.max(-2,Math.min(2,bonus(d))):heavy?13:8;const dir=Math.sign(b.x-a.x)||1;if(superMove){a.mp-=50;if(d[14]==='rush')a.x+=dir*Math.min(61,Math.max(0,Math.abs(b.x-a.x)-77));if(d[14]==='wall'){a.g=true;a.shield=24;}say(d[7]);if(i===0&&S.superN[i]++%3===0)effects(a.id,i,'coach');else if(i===1&&S.superN[i]++%4===2&&$('cutscene').hidden)effects(a.id,i,'coach');}
 a.cd=superMove?39:heavy?29:16;a.pose=superMove?24:heavy?17:11;
 const hit=Math.abs(b.x-a.x)<=range;
 S.fx.push({x:hit?b.x:a.x+dir*Math.min(140,range/2),col:d[3],life:superMove?28:14,label:superMove?d[7]:''});
@@ -55,4 +73,5 @@ function draw(){const sky=c.createLinearGradient(0,0,0,430);sky.addColorStop(0,'
 const hold={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'guard'}, actions={j:'light',k:'heavy',l:'super',i:'tag',h:'assist',u:'muse'};
 function key(e,on){if(!S||$('fight').hidden)return;let n=e.key.toLowerCase();if(hold[e.key]){e.preventDefault();keys[hold[e.key]]=on;}else if(on&&!e.repeat&&actions[n]){e.preventDefault();strike(0,actions[n])}}
 addEventListener('keydown',e=>key(e,true));addEventListener('keyup',e=>key(e,false));addEventListener('blur',()=>{for(const k in keys)keys[k]=false});document.querySelectorAll('[data-hold]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.hold]=true};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>keys[b.dataset.hold]=false});document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>strike(0,b.dataset.act));$('start').onclick=()=>{try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch{}start()};$('restart').onclick=start;$('back').onclick=()=>{$('fight').hidden=true;$('select').hidden=false;S=null;for(const k in keys)keys[k]=false};
-let t=0,acc=0,paint=0;function loop(now){if(t&&S&&!$('fight').hidden){if(!document.hidden)acc+=Math.min(85,now-t);while(acc>=1000/60){tick();acc-=1000/60}draw();if(now-paint>80){hud();paint=now;}}t=now;requestAnimationFrame(loop)}select();requestAnimationFrame(loop);
+$('preview').onclick=()=>visual($('preview-stage'),inspect,'coach');
+let t=0,acc=0,paint=0;function loop(now){if(t&&S&&!$('fight').hidden){if(!document.hidden&&now>=sceneClock)acc+=Math.min(85,now-t);while(acc>=1000/60){tick();acc-=1000/60}draw();if(now-paint>80){hud();paint=now;}}t=now;requestAnimationFrame(loop)}select();requestAnimationFrame(loop);
