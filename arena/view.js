@@ -41,7 +41,7 @@ function body(a,isCPU=false,side=false){
  ctx.rotate(a.stun>0&&!a.guard&&pose===3?-.058:a.dash?.1:pose===0?Math.sin(a.step)*.033:0);
  if(a.guard){ctx.translate(-9,4);ctx.scale(.95,.94)}
  if(a.dash>0||side){ctx.globalAlpha=side?.5:.20;for(let i=3;i>=1;i--){ctx.save();ctx.translate(-i*26,2+i);ctx.globalAlpha=(side?.19:.13)/i;if(ready(image)){const h=306,w=image.naturalWidth/image.naturalHeight*h;ctx.drawImage(image,-w*.48,-h,w,h);}ctx.restore()}ctx.globalAlpha=1;}
- ctx.filter=isCPU?'saturate(.83) drop-shadow(2px -1px 1px #ff704bab)':'drop-shadow(-2px -2px 1px #b6e9c665)';
+ // Sprite coloration is in the original artwork; avoid a per-frame canvas filter.
  if(a.ghost>0)ctx.globalAlpha=.73;
  if(ready(image)){const h=pose===4?274:pose===5?261:pose===2?237:pose===3?290:308,w=image.naturalWidth/image.naturalHeight*h;
   const headBack=pose===4?.40:pose===1||pose===2?.41:pose===3?.57:.49;
