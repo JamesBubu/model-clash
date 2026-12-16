@@ -17,3 +17,9 @@
 - [PlayStation 官方實玩報告：構圖與全螢幕演出](https://blog.playstation.com/2025/08/11/marvel-tokon-fighting-souls-30-minutes-with-the-4v4-tag-fighter/)
 - [戰鬥設計總監的官方新手指南](https://blog.playstation.com/2026/07/20/beginners-guide-to-marvel-tokon-fighting-souls/)
 - [官方角色與戰鬥指南](https://www.playstation.com/en-us/games/marvel-tokon-fighting-souls/characters-and-combat/)
+
+## 04.1｜助攻客串
+
+Sam Altman 和 Dario Amodei 的形象為原創漫畫肖像；助攻台詞為遊戲創作，不是本人說過的話、本人錄音或公司背書。使用一般合成語音，未模仿兩人的音色。正式對戰中，各客串第一次呼叫才有完整演出，後續不重複打斷對戰；練習模式可重播。
+
+合成語音：Piper 超文（chaowen medium）；[模型與授權說明](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/chaowen/medium)。中文資料列為 CC0；基礎人聲資料為 Cori Samuel（Hi-Fi TTS reader 92，CC BY 4.0）；此處合成新句並調整音量，與原說話者或肖像人物無背書關係。

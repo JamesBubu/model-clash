@@ -1,19 +1,28 @@
 'use strict';
 const DATA=[{name:'ChatGPT',hero:'織環策士',color:'#68f7b4',super:'疊層突圍',coach:'先別重寫。只改這一段！',rate:5.9},{name:'Claude',hero:'琥珀編舞者',color:'#ffae72',super:'琥珀回聲',coach:'AI 有風險。好，先做安全檢查。',rate:5.7}];
+const CAMEO=[
+  {name:'Sam Altman', company:'OpenAI', call:'搭檔，輪到你了！', duration:170},
+  {name:'Dario Amodei', company:'Anthropic', call:'先守住。現在，上場！', duration:205}
+];
 const MOVE={jab:{wind:5,act:4,end:11,reach:111,damage:6,stun:18,push:5,stop:4},kick:{wind:10,act:5,end:19,reach:153,damage:12,stun:24,push:13,stop:7},air:{wind:6,act:10,end:13,reach:125,damage:9,stun:18,push:7,stop:5},assist:{wind:10,act:8,end:19,reach:128,damage:8,stun:22,push:8,stop:5},super:{wind:17,act:8,end:28,reach:216,damage:29,stun:43,push:24,stop:11}};
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));const FACE=(a,b)=>b.x>=a.x?1:-1;
 const fighter=(id,x)=>({id,x,y:0,vy:0,vx:0,dir:1,health:100,lagHP:100,stun:0,guard:false,move:null,step:0,dash:0,ghost:0,buffer:null,combo:0,comboTime:0,ready:false});
 class Engine{
- constructor({first=0,training=false,emit=()=>{},random=Math.random}={}){this.training=training;this.emit=emit;this.random=random;this.teams=[[fighter(first,435),fighter(1-first,435)],[fighter(1-first,845),fighter(first,845)]];this.index=[0,0];this.meter=training?[100,65]:[35,35];this.side=[null,null];this.assistLock=[0,0];this.swapLock=[0,0];this.freeze=0;this.frame=0;this.clock=65*60;this.intro=training?35:85;this.over=false;this.winner=-1;this.aiNext=25;this.streak=0;this.sparks=[];this.cut=null;this.jolt=0;this.cam={x:640,zoom:1};this.controls={left:false,right:false,guard:false};this.cpuGuard=false;this.now=-1}
+ constructor({first=0,training=false,emit=()=>{},random=Math.random}={}){this.training=training;this.emit=emit;this.random=random;this.teams=[[fighter(first,435),fighter(1-first,435)],[fighter(1-first,845),fighter(first,845)]];this.index=[0,0];this.meter=training?[100,65]:[35,35];this.side=[null,null];this.pendingAssist=null;this.cameosSeen=new Set();this.assistLock=[0,0];this.swapLock=[0,0];this.freeze=0;this.frame=0;this.clock=65*60;this.intro=training?35:85;this.over=false;this.winner=-1;this.aiNext=25;this.streak=0;this.sparks=[];this.cut=null;this.jolt=0;this.cam={x:640,zoom:1};this.controls={left:false,right:false,guard:false};this.cpuGuard=false;this.now=-1}
  active(i){return this.teams[i][this.index[i]]}
  mate(i){return this.teams[i][1-this.index[i]]}
  feedback(type,i,a=this.active(i),b=this.active(1-i)){this.emit(type,{i,a,b,combo:a.combo});}
  input(i,name){
-  if(this.over||this.intro)return false;
+  if(this.over||this.intro||this.pendingAssist)return false;
   const a=this.active(i),b=this.active(1-i);
   if(name==='assist'){
    if(this.assistLock[i]||this.mate(i).health<=0||a.health<=0||a.stun>0)return false;
-   const buddy=fighter(this.mate(i).id,clamp(a.x-a.dir*133,58,1222));buddy.dir=a.dir;buddy.move={kind:'assist',t:0,hit:false,dir:a.dir};buddy.owner=i;this.side[i]=buddy;this.assistLock[i]=215;this.feedback('assist',i,buddy,b);return true;
+   if(i!==0)return this.releaseAssist(i);
+   const id=this.mate(i).id;
+   if(!this.training&&this.cameosSeen.has(id))return this.releaseAssist(i);
+   this.cameosSeen.add(id);
+   this.pendingAssist={i,id,t:0,duration:CAMEO[id].duration};
+   this.emit('assist_intro',{i,id});return true;
   }
   if(name==='swap'){
    if(this.swapLock[i]||this.mate(i).health<=0||a.stun>0)return false;
@@ -33,6 +42,12 @@ class Engine{
   if(kind==='super'){this.meter[i]-=50;this.freeze=15;this.cut={kind:'cast',id:a.id,side:i,life:36,max:36};this.feedback('charge',i);}
   else this.feedback('swing',i);
   return true;
+ }
+ releaseAssist(i){
+  const a=this.active(i), id=this.mate(i).id;
+  const buddy=fighter(id,clamp(a.x-a.dir*133,58,1222));buddy.dir=a.dir;
+  buddy.move={kind:'assist',t:0,hit:false,dir:a.dir};buddy.owner=i;
+  this.side[i]=buddy;this.assistLock[i]=215;this.feedback('assist',i,buddy,this.active(1-i));return true;
  }
  swap(i,force=false){const old=this.active(i), n=this.mate(i);if(n.health<=0)return false;const side=this.side[i];this.index[i]=1-this.index[i];n.x=force?clamp(old.x-old.dir*72,58,1222):side?.x??old.x;n.y=0;n.vy=0;n.vx=0;n.stun=0;n.move=null;n.guard=false;n.ghost=force?24:12;n.dir=FACE(n,this.active(1-i));old.move=null;this.side[i]=null;this.swapLock[i]=240;this.feedback(force?'relay':'swap',i);return true}
  hit(a,b,i,kind){
@@ -69,7 +84,14 @@ class Engine{
   }
  }
  tick(){
-  if(this.over)return;this.frame++;this.jolt*=.80;
+  if(this.over)return;
+  if(this.pendingAssist){
+   const p=this.pendingAssist;
+   if(++p.t===24)this.emit('assist_voice',{i:p.i,id:p.id});
+   if(p.t>=p.duration){this.pendingAssist=null;this.releaseAssist(p.i);}
+   return;
+  }
+  this.frame++;this.jolt*=.80;
   if(this.cut&&--this.cut.life<=0)this.cut=null;
   for(const v of this.sparks)v.life--;this.sparks=this.sparks.filter(v=>v.life>0);
   const a=this.active(0),b=this.active(1);
@@ -102,4 +124,4 @@ class Engine{
  }
  finish(w){this.over=true;this.winner=w;this.feedback('ko',w===1?1:0);}
 }
-if(typeof module!=='undefined')module.exports={Engine,DATA,MOVE};
+if(typeof module!=='undefined')module.exports={Engine,DATA,MOVE,CAMEO};

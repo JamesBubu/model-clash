@@ -13,7 +13,7 @@ const e=fresh();e.active(1).x=940;a.ok(e.input(0,'kick'));tick(e,25);a.equal(e.a
 const e=fresh();e.cpuGuard=true;tick(e,1);e.input(0,'jab');tick(e,8);a.equal(e.active(1).health,100);a.ok(e.sparks.some(x=>x.block));
 }
 {
-const e=fresh(), before=e.active(0).id;a.ok(e.input(0,'assist'));tick(e,11);a.ok(e.active(1).health<100);
+const e=fresh(), before=e.active(0).id;a.ok(e.input(0,'assist'));const n=e.pendingAssist.duration;const hp=e.active(1).health;tick(e,n-1);a.equal(e.side[0],null);a.equal(e.active(1).health,hp);a.equal(e.input(0,"kick"),false);tick(e,12);a.ok(e.active(1).health<hp);
 a.ok(e.input(0,'swap'));a.notEqual(e.active(0).id,before);a.equal(e.side[0],null);a.equal(e.input(0,'swap'),false);
 }
 {

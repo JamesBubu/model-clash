@@ -2,17 +2,53 @@
 const $=id=>document.getElementById(id), canvas=$('display'), ctx=canvas.getContext('2d',{alpha:false}); const W=1280,H=640, FLOOR=526;
 const load=src=>{const im=new Image();im.src=src;return im}, ready=im=>im.complete&&im.naturalWidth>0;
 const stage=load('stage.webp');
+const guestArt=load('assist-portraits.webp');
+const guestUrls=['assist-mint.mp3','assist-amber.mp3'];
+const guestMedia=guestUrls.map(src=>{const v=new Audio(src);v.preload='auto';v.volume=.86;return v;});
+const guestBuffers=[null,null];let voicesWarmed=false, speaking=null, suspendedVoice=null;
+function warmGuest(){
+ if(voicesWarmed||!audio)return;voicesWarmed=true;
+ guestUrls.forEach((src,i)=>fetch(src).then(r=>{if(!r.ok)throw Error('guest audio');return r.arrayBuffer()}).then(b=>audio.decodeAudioData(b)).then(b=>{guestBuffers[i]=b;}).catch(()=>{}));
+}
+function stopGuest(reset=true){
+ if(speaking){if(speaking.media){speaking.media.pause();}else{try{speaking.source.stop();}catch{}}speaking=null;}
+ if(reset)suspendedVoice=null;
+}
+function speakGuest(id,offset=0){
+ if($('mute').checked)return;stopGuest();
+ const buffer=guestBuffers[id];
+ if(audio&&audio.state==='running'&&buffer){
+  if(offset>=buffer.duration)return;
+  const source=audio.createBufferSource(),g=audio.createGain();
+  source.buffer=buffer;g.gain.value=.89;source.connect(g).connect(audio.destination);
+  speaking={id,source,start:audio.currentTime,offset,duration:buffer.duration};
+  source.onended=()=>{if(speaking?.source===source)speaking=null;};source.start(0,offset);
+ }else{
+  const media=guestMedia[id];media.currentTime=offset;
+  speaking={id,media};media.onended=()=>{if(speaking?.media===media)speaking=null;};
+  media.play().catch(()=>{if(speaking?.media===media)speaking=null;});
+ }
+}
+function pauseGuest(){
+ if(!speaking)return;
+ const v=speaking;const offset=v.media?v.media.currentTime:v.offset+audio.currentTime-v.start;
+ suspendedVoice={id:v.id,offset};stopGuest(false);
+}
+function resumeGuest(){const saved=suspendedVoice;suspendedVoice=null;if(saved)speakGuest(saved.id,saved.offset);}
+$('mute').onchange=()=>{if($('mute').checked)stopGuest();};
 const poses=Array.from({length:2},(_,i)=>['idle','jab','lunge','hit','kick','jump'].map(p=>load(['mint','amber'][i]+'-'+p+'.webp')));
 const palette=['#81ffc5','#ffb175'];let sim=null,selected=0,paused=false,prev=0,acc=0,flow='select',audio,bus,lastCue='',lastDraw=0;const held={left:false,right:false,guard:false};
 const reduced=()=>$('motion').checked||(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches);
-function bootSound(){try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.57;bus.connect(audio.destination)}audio.resume().catch(()=>{});}catch{}}
+function bootSound(){try{if(!audio){audio=new (window.AudioContext||window.webkitAudioContext)();bus=audio.createGain();bus.gain.value=.57;bus.connect(audio.destination)}audio.resume().catch(()=>{});warmGuest();}catch{}}
 function playSfx(type){
  if(!audio||audio.state!=='running'||$('mute').checked)return;
  const bank={swing:[330,190,.074,.035,'triangle'],jab:[176,56,.115,.18,'triangle'],kick:[154,38,.195,.29,'triangle'],air:[275,75,.145,.21,'triangle'],assist:[484,140,.21,.19,'triangle'],block:[860,245,.17,.19,'square'],super:[148,31,.40,.33,'sawtooth'],charge:[139,550,.37,.17,'triangle'],tag:[340,790,.15,.17,'triangle'],dash:[155,60,.13,.086,'triangle'],jump:[290,420,.11,.066,'sine'],ko:[155,33,.57,.24,'triangle']};
  const [a,b,d,amp,w]=bank[type]||bank.tag, t=audio.currentTime;let o=audio.createOscillator(),g=audio.createGain(),f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=2300;o.type=w;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(amp,t+.009);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(f).connect(bus);o.start();o.stop(t+d);
  if(['jab','kick','super','block','assist'].includes(type)){let n=audio.createBuffer(1,Math.floor(audio.sampleRate*d*.65),audio.sampleRate),r=n.getChannelData(0),seed=887;for(let i=0;i<r.length;i++){seed=(Math.imul(seed,1103515245)+12345)|0;r[i]=((seed>>>0)/2147483648-1)*(1-i/r.length)**4*amp*.42;}const s=audio.createBufferSource();s.buffer=n;s.connect(f);s.start();}
 }
-function cue(type,info){playSfx(type);if(['super','block','kick','swap','relay','assist','ko'].includes(type))lastCue=({super:'必殺命中',block:'格擋',kick:'踢擊命中',swap:'搭檔換人',relay:'搭檔接力',assist:'搭檔助攻',ko:'對戰結束'})[type];}
+function cue(type,info){if(type==='assist_intro'){playSfx('charge');lastCue='助攻登場，戰鬥暫停';return;}
+ if(type==='assist_voice'){speakGuest(info.id);lastCue=CAMEO[info.id].call;return;}
+ if(type==='assist')stopGuest();playSfx(type);if(['super','block','kick','swap','relay','assist','ko'].includes(type))lastCue=({super:'必殺命中',block:'格擋',kick:'踢擊命中',swap:'搭檔換人',relay:'搭檔接力',assist:'搭檔助攻',ko:'對戰結束'})[type];}
 function txt(text,x,y,size,color='#fbfaeb',align='left',stroke=0,italic=false){ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.font=(italic?'italic ':'')+'900 '+size+'px system-ui, "Noto Sans CJK TC", sans-serif';ctx.lineJoin='round';if(stroke){ctx.lineWidth=stroke;ctx.strokeStyle='#0b0c14';ctx.strokeText(text,x,y)}ctx.fillStyle=color;ctx.fillText(text,x,y)}
 function poly(color, pts){ctx.fillStyle=color;ctx.beginPath();for(let i=0;i<pts.length;i++)ctx[i?'lineTo':'moveTo'](...pts[i]);ctx.closePath();ctx.fill();}
 function stagePaint(cx,zoom,f){
@@ -95,6 +131,35 @@ function cinematic(c){
  txt('「'+d.coach+'」',x,359,24,'#f5edd0','left',7);
  ctx.restore();ctx.strokeStyle=d.color;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,y-123);ctx.lineTo(1280,y-203);ctx.moveTo(0,y+190);ctx.lineTo(1280,y+116);ctx.stroke();ctx.restore();
 }
+function guestPanel(p){
+ const d=CAMEO[p.id], tone=palette[p.id], t=p.t, stop=p.duration;
+ const soft=reduced(), entrance=soft?1:Math.min(1,t/16), exit=soft?1:Math.min(1,(stop-t)/13), reveal=t>=24;
+ ctx.save();
+ ctx.fillStyle='#080c16';ctx.fillRect(0,0,W,H);
+ if(ready(guestArt)){
+  const sw=guestArt.naturalWidth/2, ih=guestArt.naturalHeight;
+  const z=1+(.047*(soft?0:Math.min(1,t/125)));
+  const height=665*z, width=height*sw/ih;
+  ctx.drawImage(guestArt,p.id*sw,0,sw,ih,W-width*.91+38,-14-(height-665)*.25,width,height);
+ }
+ const bg=ctx.createLinearGradient(0,0,W,0);bg.addColorStop(0,'#0c1221');bg.addColorStop(.40,'#121a2cf9');bg.addColorStop(.65,'#172335d4');bg.addColorStop(.79,'#12253822');bg.addColorStop(1,'#12253800');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ poly(tone,[[0,93],[37,78],[681,0],[0,0]]);poly(tone,[[1280,547],[1120,562],[742,640],[1280,640]]);
+ ctx.save();ctx.globalAlpha=.30;for(let i=0;i<8;i++){const y=112+i*58;poly(tone,[[0,y],[Math.min(550,210+i*38),y-41],[0,y+6]]);}ctx.restore();
+ ctx.save();ctx.globalAlpha=entrance;ctx.translate(soft?0:(1-entrance)*-86,0);
+ txt('GUEST CUT-IN  //  搭檔助攻',60,190,27,tone,'left',5,true);
+ txt(d.name,54,267,p.id===1?69:80,'#fff7d8','left',11,true);
+ txt(d.company+'　｜　原創漫畫客串',61,321,33,tone,'left',5);
+ if(reveal){
+  const pulse=soft?1:Math.min(1,(t-23)/9);
+  ctx.save();ctx.globalAlpha=pulse;ctx.translate(soft?0:(1-pulse)*-38,0);
+  poly('#f8edcd',[[44,367],[808,343],[779,459],[73,480]]);
+  txt(d.call,86,433,55,'#101628','left',0,true);
+  ctx.restore();
+ }
+ txt('虛構台詞・合成配音・非本人發聲或背書',60,532,23,'#f6edce','left',5);
+ ctx.restore();ctx.fillStyle='#202831';ctx.fillRect(60,559,710,7);ctx.fillStyle=tone;ctx.fillRect(60,559,710*clamp(t/stop,0,1),7);
+ if(exit<1){ctx.globalAlpha=(1-exit)*.60;ctx.fillStyle='#0b101b';ctx.fillRect(0,0,W,H);}ctx.restore();
+}
 function frame(e){
  const f=e?.frame||0;stagePaint(e?.cam.x||640,e?.cam.zoom||1,f);
  if(!e){body({id:0,x:699,y:0,dir:1,step:0});body({id:1,x:989,y:0,dir:-1,step:0});return;}
@@ -105,7 +170,7 @@ function frame(e){
  for(const s of e.sparks)sparks(s);
  ctx.restore();hud(e);
  if(e.intro){const label=e.training?'TRAINING':e.intro>32?'READY':'FIGHT!';txt(label,640,322,90,'#fbf46d','center',12,true);}
- cinematic(e.cut);
+ cinematic(e.cut);if(e.pendingAssist)guestPanel(e.pendingAssist);
 }
 function renderUi(){
  const select=flow==='select', end=flow==='end', pause=flow==='pause';
@@ -116,10 +181,10 @@ function renderUi(){
  $('plate-desc').textContent=select?'選一位先發；另一位可以助攻、接力。兩位共用同一套按鍵。':pause?'按 Esc 或繼續即可回到原位。':'再試一次助攻換人，或進練習模式測必殺。';
  document.querySelectorAll('[data-char]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.char===selected)));
 }
-function startArena(training=false){bootSound();sim=new Engine({first:selected,training,emit:cue});if(training){sim.active(0).x=548;sim.active(1).x=650;}flow='fight';paused=false;lastCue='';clearHeld();acc=0;renderUi();frame(sim);$('feed').textContent=training?'練習開始，滿氣':'對戰開始';}
-function menu(){sim=null;paused=false;flow='select';clearHeld();renderUi();frame(null)}
+function startArena(training=false){stopGuest();bootSound();sim=new Engine({first:selected,training,emit:cue});if(training){sim.active(0).x=548;sim.active(1).x=650;}flow='fight';paused=false;lastCue='';clearHeld();acc=0;renderUi();frame(sim);$('feed').textContent=training?'練習開始，滿氣':'對戰開始';}
+function menu(){stopGuest();sim=null;paused=false;flow='select';clearHeld();renderUi();frame(null)}
 function clearHeld(){for(const k in held)held[k]=false;document.querySelectorAll('.down').forEach(b=>b.classList.remove('down'))}
-function togglePause(){if(!sim||sim.over)return;paused=!paused;flow=paused?'pause':'fight';clearHeld();renderUi();}
+function togglePause(){if(!sim||sim.over)return;paused=!paused;if(paused)pauseGuest();else resumeGuest();flow=paused?'pause':'fight';clearHeld();renderUi();}
 function press(name){if(!sim||paused||sim.over)return;bootSound();sim.input(0,name);}
 $('cpu').onclick=()=>startArena(false);$('train').onclick=()=>startArena(true);$('menu').onclick=menu;$('pause').onclick=togglePause;$('continue').onclick=togglePause;
 document.querySelectorAll('[data-char]').forEach(el=>el.onclick=()=>{selected=+el.dataset.char;renderUi()});
