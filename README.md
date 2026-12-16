@@ -1,13 +1,9 @@
-# MODEL CLASH｜模型格鬥
+# MODEL CLASH
 
-[公開遊戲](https://jamesbubu.github.io/model-clash/)
+- [Ink Circuit](https://jamesbubu.github.io/model-clash/arena/) — the current two-fighter, English-language combat prototype.
+- [Full roster](https://jamesbubu.github.io/model-clash/) — play the original seven-fighter prototype, also in English.
+- [Design notes and voice credits](https://jamesbubu.github.io/model-clash/arena/design.html).
 
-原創 2 對 2 接力格鬥，手機觸控或電腦鍵盤，單人對電腦。靜態 HTML/CSS/JavaScript，無登入、追蹤或模型 API。七位鬥士各有專屬招式和搭檔，另有 Muse 客席能量助攻。
+The original battle theme, **Gridbreak**, is a 148 BPM drum-and-synth loop. In Ink Circuit it ducks beneath the fictional guest narration and returns before play continues. Toggle **Music off** to keep the voices and hit sounds, or **Mute all** for silence.
 
-角色卡使用 [LiveBench](https://livebench.github.io/) 同一題集版本 LiveBench-2026-01-08 所列代表模型的七科成績（查閱 2026-12-16）。原始成績獨立顯示；遊戲必殺的基礎傷害另行設定，取材科目只修正最多 ±2。非官方、非模型總排行。
-
-## 漫畫演出（Vol. 02）
-
-必殺偶爾會切入虛構教練的漫畫台詞；搭檔出場也有獨立效果。選角可預覽，並可簡化動態。台詞借用 AI 安全、查證、操作和多模態等公開討論主題，並非任何真人引述或模仿。產品名僅供指認，不代表關聯、贊助或官方背書。
-
-Vol. 03：原創美式漫畫造型、網點與撞擊字卡，以及不同的合成命中、格擋、必殺、助攻音效。可靜音及簡化動態。
+The original roster uses seven categories from the same [LiveBench](https://livebench.github.io/) release, 2026-01-08 (accessed Dec. 16, 2026). One selected category adjusts each super's damage by at most two points. These are not necessarily the latest models or a definitive ranking. This independent game uses original characters, artwork, sounds and fictional lines; named companies and models do not endorse it.

@@ -1,25 +1,3 @@
-# 墨色迴路｜Tōkon 參考分析與本版驗收
+# Ink Circuit
 
-參考日期：2026-12-16。未使用參考作品的角色、畫面、音軌、標誌或台詞。
-
-| 層面 | 參考作品有什麼 | 這版落地 | 還沒做到 |
-| --- | --- | --- | --- |
-| 美術 | 美國超級英雄造型與 Arc System Works 的動畫表現混合，不只是橘粉撞色或網點。官方也特別提到多人登場時的清晰構圖。 | 兩位原創全身角色使用可區分的預備、出手、踢、跳、退縮姿勢；越過前方的尾影、對手輪廓和低調場景維持辨識。 | 不是動畫級 3D 模型；現在仍是少量姿勢的逐幀切換，沒有完整補間、轉身、落地或獨立步伐素材。 |
-| 命中 | 官方實玩報告描述助攻串連、擊飛、砸落和多角色收尾，以及依戰況選擇團隊介入。 | 判定在出手幀才生效；打空有空檔，格擋與命中分別有聲音、停頓、粒子；重擊和必殺拉開回饋層次。 | 沒有可破壞的多區舞台、長時間空中追擊、砸落地形變化。 |
-| 鏡頭 | 官方展示把平常的雙方同框與大招全螢幕演出分開，以避免混戰難讀。 | 平時鏡頭由雙方距離決定，追蹤中點；必殺短暫進入斜切漫畫面與推鏡，回到實戰再判定命中。簡化模式停用震動、撞擊畫面疊色並減少粒子。 | 沒有獨立製作的多機位動畫、鏡頭穿場或每位一套演出。 |
-| 玩法 | 4 對 4、多種助攻、換人確認窗口、簡化輸入和進階連段並存。 | 固定兩位主角，共用拳、踢、跳、格擋、助攻、換人、單鍵必殺；可用拳接踢，或叫搭檔入場後換人。練習模式滿氣開局。 | 沒有 4v4、網路對戰、排位、控制器映射和七角重製。舊版七角色仍保留。 |
-| 聲音 | 正式作品有音樂、戰鬥聲音與演出。 | 原創合成音；揮空、格擋、拳、踢、助攻、蓄力與必殺命中各自有音色。 | 沒有正式配音、長篇音樂或 3D 音訊。 |
-
-這一版選網頁，是為了讓試玩不需安裝；固定 60 Hz 戰鬥模擬與畫面更新分開。這不是所有硬體上的 60 FPS 承諾，也不是商用本體的規模。如果進入七角全動畫與多場景製作，再以同一個動作切片比較 WebGL／Godot，而不是先用換引擎代替美術和手感的驗收。
-
-來源：
-- [Arc System Works 首次公開訪談](https://blog.playstation.com/2025/06/04/marvel-tokon-fighting-souls-launches-2026-on-ps5-steam-and-epic/)
-- [PlayStation 官方實玩報告：構圖與全螢幕演出](https://blog.playstation.com/2025/08/11/marvel-tokon-fighting-souls-30-minutes-with-the-4v4-tag-fighter/)
-- [戰鬥設計總監的官方新手指南](https://blog.playstation.com/2026/07/20/beginners-guide-to-marvel-tokon-fighting-souls/)
-- [官方角色與戰鬥指南](https://www.playstation.com/en-us/games/marvel-tokon-fighting-souls/characters-and-combat/)
-
-## 04.1｜助攻客串
-
-Sam Altman 和 Dario Amodei 的形象為原創漫畫肖像；助攻台詞為遊戲創作，不是本人說過的話、本人錄音或公司背書。使用一般合成語音，未模仿兩人的音色。正式對戰中，各客串第一次呼叫才有完整演出，後續不重複打斷對戰；練習模式可重播。
-
-合成語音：Piper 超文（chaowen medium）；[模型與授權說明](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/chaowen/medium)。中文資料列為 CC0；基礎人聲資料為 Cori Samuel（Hi-Fi TTS reader 92，CC BY 4.0）；此處合成新句並調整音量，與原說話者或肖像人物無背書關係。
+See [Design Notes](https://jamesbubu.github.io/model-clash/arena/design.html) for the reference comparison, scope, and voice credits. Build 04.2 uses an all-English UI with synthetic English guest lines and an original 148 BPM score. The music ducks during dialogue and returns once the assist arrives. No celebrity speech, game footage, official assets, or publisher endorsement are used.

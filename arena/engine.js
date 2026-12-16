@@ -1,8 +1,8 @@
 'use strict';
-const DATA=[{name:'ChatGPT',hero:'織環策士',color:'#68f7b4',super:'疊層突圍',coach:'先別重寫。只改這一段！',rate:5.9},{name:'Claude',hero:'琥珀編舞者',color:'#ffae72',super:'琥珀回聲',coach:'AI 有風險。好，先做安全檢查。',rate:5.7}];
+const DATA=[{name:'ChatGPT',hero:'The Gridweaver',color:'#68f7b4',super:'Canvas Breakthrough',coach:'Don’t rewrite it. Just fix this part!',rate:5.9},{name:'Claude',hero:'The Amber Guard',color:'#ffae72',super:'Amber Echo',coach:'AI has risks. Safety check first!',rate:5.7}];
 const CAMEO=[
-  {name:'Sam Altman', company:'OpenAI', call:'搭檔，輪到你了！', duration:170},
-  {name:'Dario Amodei', company:'Anthropic', call:'先守住。現在，上場！', duration:205}
+  {name:'Sam Altman', company:'OpenAI', call:'Partner, you’re up!', duration:119},
+  {name:'Dario Amodei', company:'Anthropic', call:'Hold the line. Now, go!', duration:170}
 ];
 const MOVE={jab:{wind:5,act:4,end:11,reach:111,damage:6,stun:18,push:5,stop:4},kick:{wind:10,act:5,end:19,reach:153,damage:12,stun:24,push:13,stop:7},air:{wind:6,act:10,end:13,reach:125,damage:9,stun:18,push:7,stop:5},assist:{wind:10,act:8,end:19,reach:128,damage:8,stun:22,push:8,stop:5},super:{wind:17,act:8,end:28,reach:216,damage:29,stun:43,push:24,stop:11}};
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b));const FACE=(a,b)=>b.x>=a.x?1:-1;
