@@ -1,0 +1,11 @@
+const t=require('node:test'),a=require('node:assert/strict'),V=require('./sim.js');
+const frames=(g,n,k={})=>{for(let i=0;i<n;i++)V.step(g,k);};
+const finish=(g,k)=>{V.request(g,k);frames(g,V.M[k].dur+30);};
+t('walk, take off, and land',()=>{let g=V.game();frames(g,12,{d:true});a.ok(g.a.x>430);frames(g,12,{w:true});a.ok(g.a.y>40);frames(g,65);a.equal(g.a.y,0);});
+t('standalone beam windup, hits from range and charges, only 4 unlock transform',()=>{let g=V.game();V.request(g,'t');a.equal(g.a.action,null);V.request(g,'u');frames(g,17);a.equal(g.b.hp,100);frames(g,1);a.equal(g.b.hp,93);a.equal(g.level,1);frames(g,65);for(let i=0;i<3;i++)finish(g,'u');a.equal(g.level,4);V.request(g,'t');frames(g,38);a.equal(g.level,0);a.ok(g.burn>700);frames(g,60);a.ok(g.a.hp<100);});
+t('guard reduces beam damage and earns no shard; throw defeats guard',()=>{let g=V.game();g.mode=1;finish(g,'u');a.equal(g.b.hp,99);a.equal(g.level,0);g.a.x=g.b.x-77;finish(g,'o');a.equal(g.b.hp,86);});
+t('jab whiff from range, rush advances and lands',()=>{let g=V.game();finish(g,'j');a.equal(g.b.hp,100);g.a.x=g.b.x-270;finish(g,'l');a.equal(g.b.hp,89);});
+t('interrupt during windup and reject attacks on KO',()=>{let g=V.game();g.a.x=g.b.x-95;V.request(g,'u');g.b.action={k:'k',t:10,hit:false,boost:false};frames(g,1);a.equal(g.a.action,null);a.equal(g.a.hp,92);frames(g,50);a.equal(g.b.hp,100);g.a.hp=0;V.request(g,'p');a.equal(g.a.action,null);});
+t('delay hit until super release',()=>{let g=V.game();V.request(g,'p');frames(g,64);a.equal(g.b.hp,100);frames(g,1);a.equal(g.b.hp,74);a.ok(g.freeze);});
+t('trap delay and actual impact',()=>{let g=V.game();g.b.x=g.a.x+270;V.request(g,'h');frames(g,76);a.equal(g.b.hp,100);frames(g,3);a.equal(g.b.hp,89);});
+t('showcase reaches all signature hits and stops automatically',()=>{let g=V.game(), hits=new Set(), events=new Set();g.show=true;for(let i=0;i<2700;i++){V.step(g,{});for(const e of g.events){if(e.k==='hit')hits.add(e.type);events.add(e.k);}}for(const k of ['j','k','l','u','i','o','y','p'])a.ok(hits.has(k),k);a.ok(events.has('ignite')&&events.has('cut'));a.equal(g.show,false);});
